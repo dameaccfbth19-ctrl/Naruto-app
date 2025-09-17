@@ -1,0 +1,621 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Naruto App — version</title>
+<meta name="description" content="Naruto App - #Duc Nam.">
+<style>
+  :root{
+    --bg:#0b0b0b;
+    --accent:#ff7a18;
+    --accent-2:#ff3b3b;
+    --glass: rgba(255,255,255,0.04);
+    --panel-w: 360px;
+    --radius:14px;
+    --txt:#fff;
+    --muted-txt: rgba(255,255,255,0.75);
+    --brightness: 1;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial;color:var(--txt);background:linear-gradient(180deg,#060606,#0f0f0f);-webkit-font-smoothing:antialiased}
+  /* Video background */
+  .bg-wrap{position:fixed;inset:0;z-index:0;overflow:hidden;background:#000}
+  video#bgvideo{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);min-width:100%;min-height:100%;width:auto;height:auto;object-fit:cover;filter:brightness(var(--brightness));transition:filter .28s ease, transform .25s ease;will-change:transform,filter}
+  .bg-overlay{position:fixed;inset:0;background:linear-gradient(180deg, rgba(0,0,0,0.18), rgba(0,0,0,0.6));z-index:1;pointer-events:none}
+  /* top UI */
+  .ui{position:relative;z-index:3;max-width:1200px;margin:28px auto;display:flex;gap:20px;padding:12px;align-items:flex-start;justify-content:center}
+  .brand{display:flex;gap:12px;align-items:center;padding:10px 14px;border-radius:12px;background:linear-gradient(90deg, rgba(255,255,255,0.02), rgba(255,255,255,0.015));backdrop-filter:blur(6px);box-shadow:0 10px 30px rgba(0,0,0,0.6)}
+  .logo{width:64px;height:64px;border-radius:12px;background:linear-gradient(135deg,#ffb347,#ff4b2b);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:28px;color:#fff}
+  .brand h1{margin:0;font-size:18px}
+  .brand p{margin:0;font-size:13px;color:var(--muted-txt)}
+  /* Side panel (drawer) */
+  .drawer { width:var(--panel-w); background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.015)); border-radius:var(--radius); padding:16px; box-shadow:0 10px 40px rgba(0,0,0,0.6);backdrop-filter: blur(8px); max-height:80vh; overflow:auto; }
+  .drawer h2{margin:0 0 8px 0;font-size:16px}
+  .row{display:flex;align-items:center;justify-content:space-between;margin:10px 0;gap:12px}
+  button.btn{border:0;padding:8px 12px;border-radius:10px;background:linear-gradient(90deg,var(--accent),var(--accent-2));color:#fff;font-weight:700;cursor:pointer;box-shadow:0 8px 20px rgba(0,0,0,0.4)}
+  .btn.ghost{background:transparent;border:1px solid rgba(255,255,255,0.08);color:var(--txt)}
+  .small{padding:6px 8px;font-size:13px;border-radius:8px}
+  label.switch{position:relative;display:inline-block;width:46px;height:26px}
+  label.switch input{display:none}
+  .slider{position:absolute;inset:0;background:rgba(255,255,255,0.12);border-radius:26px;transition:all .2s}
+  .slider:before{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;background:#fff;border-radius:50%;transition:transform .22s}
+  label.switch input:checked + .slider{background:linear-gradient(90deg,var(--accent),var(--accent-2))}
+  label.switch input:checked + .slider:before{transform:translateX(20px)}
+  input[type="range"]{width:100%}
+  /* center hero */
+  .hero{flex:1;min-height:260px;border-radius:16px;padding:26px;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));box-shadow:0 10px 40px rgba(0,0,0,0.55);backdrop-filter:blur(6px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center}
+  .hero h3{margin:0;font-size:24px}
+  .hero p{margin:0;font-size:14px;color:var(--muted-txt)}
+  /* big start button overlay for gesture */
+  .start-overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:6;pointer-events:auto}
+  .start-card{background:rgba(0,0,0,0.6);padding:24px;border-radius:14px;backdrop-filter:blur(6px);text-align:center;color:#fff;box-shadow:0 18px 60px rgba(0,0,0,0.7)}
+  .start-card button{font-size:18px;padding:12px 18px;border-radius:12px}
+  /* floating action button */
+  .fab{position:fixed;right:22px;bottom:22px;z-index:5;width:64px;height:64px;border-radius:999px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,var(--accent),var(--accent-2));box-shadow:0 12px 40px rgba(0,0,0,0.6);cursor:pointer}
+  .fab svg{width:28px;height:28px;fill:#fff}
+  /* toast notifications */
+  .toasts{position:fixed;left:50%;transform:translateX(-50%);top:18px;z-index:10;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+  .toast{min-width:220px;padding:10px 14px;border-radius:10px;background:linear-gradient(90deg,var(--accent),var(--accent-2));color:#fff;box-shadow:0 8px 30px rgba(0,0,0,0.5);pointer-events:auto}
+  /* chakra effect */
+  .chakra-canvas{position:fixed;inset:0;z-index:4;pointer-events:none;mix-blend-mode:screen}
+  .chakra { position:absolute; width:260px;height:260px;border-radius:50%;left:50%;top:50%;transform:translate(-50%,-50%) scale(0); background:conic-gradient(from 0deg,#ffb347,#ff7a18,#ff4b2b,#ffb347); filter:blur(12px); opacity:0.95; }
+  .chakra.animate{ animation:chakraPop .9s cubic-bezier(.2,.9,.2,1), chakraRotate 2.4s linear infinite; transform:translate(-50%,-50%) scale(1); }
+  @keyframes chakraPop{0%{transform:translate(-50%,-50%) scale(0)}60%{transform:translate(-50%,-50%) scale(1.06)}100%{transform:translate(-50%,-50%) scale(1)}}
+  @keyframes chakraRotate{from{transform:translate(-50%,-50%) rotate(0deg) scale(1)} to{transform:translate(-50%,-50%) rotate(360deg) scale(1)}}
+  /* small UI extras */
+  .meta { display:flex; gap:10px; align-items:center; justify-content:center; margin-top:6px; font-size:13px; color:var(--muted-txt) }
+  .clock{font-weight:700;font-size:18px}
+  footer.note{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);z-index:5;background:rgba(0,0,0,0.5);padding:8px 12px;border-radius:10px;font-size:13px;color:var(--muted-txt)}
+  /* responsive */
+  @media (max-width:900px){ .ui{flex-direction:column;padding:14px} .drawer{order:2;width:100%} .hero{order:1} .fab{right:14px;bottom:14px;width:56px;height:56px} }
+  /* reduced motion */
+  .reduced * { transition: none !important; animation: none !important; }
+</style>
+</head>
+<body>
+
+<!-- Background -->
+<div class="bg-wrap" aria-hidden="true">
+  <video id="bgvideo" playsinline muted loop preload="auto" poster="poster.jpg" crossorigin="anonymous">
+    <!-- set data-src-* so JS can swap easily -->
+    <source data-quality="1080" data-src-1080="video.mp4" data-src-480="video-480.mp4" src="video.mp4" type="video/mp4">
+    <!-- fallback -->
+    Your browser doesn't support HTML5 video.
+  </video>
+</div>
+<div class="bg-overlay" aria-hidden="true"></div>
+
+<!-- chakra visual -->
+<div class="chakra-canvas" id="chakraCanvas" aria-hidden="true"></div>
+
+<!-- Top UI -->
+<div class="ui" role="application" aria-label="Naruto App Controls">
+  <div style="display:flex;flex-direction:column;gap:12px;">
+    <div class="brand" role="banner">
+      <div class="logo" aria-hidden="true">N</div>
+      <div>
+        <h1>Naruto App</h1>
+        <p>Device Optimizer</p>
+        <div class="meta">
+          <div class="clock" id="clock">--:--</div>
+          <div id="date" style="opacity:.9;font-size:13px"></div>
+        </div>
+      </div>
+    </div>
+
+
+
+    <div class="drawer" id="drawer" role="region" aria-label="Control panel">
+      <h2>Controls & Tối ưu</h2>
+
+      <div class="row">
+        <div>
+          <div style="font-weight:700">Nhạc nền</div>
+          <div style="font-size:13px;color:var(--muted-txt)" id="mState">Tạm dừng</div>
+        </div>
+        <div style="display:flex;gap:8px">
+          <button class="btn small" id="btnPlay">Play</button>
+          <button class="btn ghost small" id="btnMute">Mute</button>
+        </div>
+      </div>
+
+      <div class="row">
+        <div style="flex:1;">
+          <div style="font-weight:700">Âm lượng</div>
+          <input id="vol" type="range" min="0" max="1" step="0.01" value="0.6" aria-label="Âm lượng">
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <div style="font-weight:700">Video</div>
+          <div style="font-size:13px;color:var(--muted-txt)" id="vState">Đang play</div>
+        </div>
+        <div style="display:flex;gap:8px">
+          <button class="btn small" id="btnToggleVideo">Tắt/ Bật</button>
+          <button class="btn ghost small" id="btnQuality">480p</button>
+        </div>
+      </div>
+
+      <hr style="opacity:.06">
+
+      <div style="font-weight:700;margin-top:6px">Tối ưu thiết bị</div>
+
+      <div class="row">
+        <div>Tiết kiệm pin</div>
+        <label class="switch"><input type="checkbox" id="saveBattery"><span class="slider"></span></label>
+      </div>
+
+      <div class="row">
+        <div>Giảm chuyển động</div>
+        <label class="switch"><input type="checkbox" id="reduceMotion"><span class="slider"></span></label>
+      </div>
+
+      <div class="row">
+        <div style="flex:1">
+          <div style="font-weight:700">Độ sáng (video)</div>
+          <input id="brightness" type="range" min="0.5" max="1.2" step="0.01" value="1" aria-label="Độ sáng">
+        </div>
+      </div>
+
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn" id="autoOpt">Tự động tối ưu</button>
+        <button class="btn ghost" id="resetBtn">Reset</button>
+      </div>
+
+      <hr style="opacity:.06;margin-top:12px">
+
+      <div style="font-weight:700">Boost & Fun</div>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn" id="freeRam">Free RAM</button>
+        <button class="btn" id="boostGpu">Boost GPU</button>
+        <button class="btn ghost" id="boostBattery">Boost Pin</button>
+      </div>
+
+      <div style="margin-top:12px;font-size:13px;color:var(--muted-txt)">
+        
+      </div>
+    </div>
+  </div>
+
+  <div class="hero" role="main">
+    <h3>Chào Bạn Đã Đến Với — Naruto App</h3>
+    <p>Nhấn nút Start để bật nhạc (iOS cần tương tác lần đầu). Tùy chỉnh giao diện & tối ưu ngay.</p>
+
+    <div style="display:flex;gap:10px;margin-top:8px">
+      <button class="btn" id="ctaStart">Start</button>
+      <button class="btn ghost" id="ctaOptimize">Tối ưu nhanh</button>
+    </div>
+
+    <div style="margin-top:10px;color:var(--muted-txt);font-size:13px" id="statusLine">Sẵn sàng</div>
+  </div>
+</div>
+
+<!-- Floating FAB opens a quick menu -->
+<div class="fab" id="fab" title="Quick controls" aria-label="Quick controls" role="button" tabindex="0">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 100 20 10 10 0 000-20zm1 11h4v-2h-4V7h-2v4H7v2h4v4h2v-4z"/></svg>
+</div>
+
+<!-- toasts -->
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<!-- start overlay (initial gesture) -->
+<div class="start-overlay" id="startOverlay" style="display:flex;align-items:center;justify-content:center;">
+  <div class="start-card" role="dialog" aria-modal="true" aria-label="Khởi động Naruto App">
+    <h2 style="margin:0 0 8px 0">Naruto App</h2>
+    <p style="margin:0 0 16px 0;color:var(--muted-txt)">.</p>
+    <div style="display:flex;gap:8px;justify-content:center">
+      <button class="btn" id="startGesture">Chạm để bắt đầu</button>
+      <button class="btn ghost" id="dismissStart">Mở mà không bật nhạc</button>
+    </div>
+  </div>
+</div>
+
+<footer class="note" role="contentinfo">Naruto App • </footer>
+
+<!-- hidden audio -->
+<audio id="bgmusic" loop preload="auto" crossorigin="anonymous">
+  <source src="music.mp3" type="audio/mpeg">
+  Your browser does not support audio.
+</audio>
+
+<script>
+/* --- Naruto App: logic --- */
+(function(){
+  // Elements
+  const bgVideo = document.getElementById('bgvideo');
+  const bgMusic = document.getElementById('bgmusic');
+  const btnPlay = document.getElementById('btnPlay');
+  const btnMute = document.getElementById('btnMute');
+  const vol = document.getElementById('vol');
+  const vState = document.getElementById('vState');
+  const mState = document.getElementById('mState');
+  const btnToggleVideo = document.getElementById('btnToggleVideo');
+  const btnQuality = document.getElementById('btnQuality');
+  const startOverlay = document.getElementById('startOverlay');
+  const startGesture = document.getElementById('startGesture');
+  const dismissStart = document.getElementById('dismissStart');
+  const ctaStart = document.getElementById('ctaStart');
+  const autoOpt = document.getElementById('autoOpt');
+  const resetBtn = document.getElementById('resetBtn');
+  const freeRam = document.getElementById('freeRam');
+  const boostGpu = document.getElementById('boostGpu');
+  const boostBattery = document.getElementById('boostBattery');
+  const brightness = document.getElementById('brightness');
+  const saveBattery = document.getElementById('saveBattery');
+  const reduceMotion = document.getElementById('reduceMotion');
+  const statusLine = document.getElementById('statusLine');
+  const toasts = document.getElementById('toasts');
+  const chakraCanvas = document.getElementById('chakraCanvas');
+  const fab = document.getElementById('fab');
+  const vSourceEl = bgVideo.querySelector('source');
+  const btnQualityLabel = btnQuality;
+
+  // state & localStorage keys
+  const LS = 'naruto_app_v1';
+  let state = {
+    muted: false,
+    volume: 0.6,
+    quality: '1080',
+    videoPaused: false,
+    brightness: 1,
+    saveBattery: false,
+    reduceMotion: false
+  };
+
+  // initial load
+  function loadState(){
+    try{
+      const s = JSON.parse(localStorage.getItem(LS));
+      if(s) state = Object.assign(state, s);
+    }catch(e){}
+  }
+  function saveState(){
+    try{ localStorage.setItem(LS, JSON.stringify(state)); }catch(e){}
+  }
+
+  // apply UI from state
+  function applyState(){
+    bgMusic.volume = state.volume;
+    vol.value = state.volume;
+    bgMusic.muted = state.muted;
+    btnMute.textContent = state.muted ? 'Unmute' : 'Mute';
+    btnPlay.textContent = bgMusic.paused ? 'Play' : 'Pause';
+    btnQualityLabel.textContent = state.quality === '1080' ? '1080p' : '480p';
+    brightness.value = state.brightness;
+    document.documentElement.style.setProperty('--brightness', state.brightness);
+    saveBattery.checked = state.saveBattery;
+    reduceMotion.checked = state.reduceMotion;
+    if(state.videoPaused){
+      bgVideo.pause();
+      vState.textContent = 'Đã tạm dừng';
+    }else{
+      bgVideo.play().catch(()=>{});
+      vState.textContent = 'Đang play';
+    }
+    mState.textContent = bgMusic.paused ? 'Tạm dừng' : 'Đang phát';
+    if(state.reduceMotion) document.body.classList.add('reduced'); else document.body.classList.remove('reduced');
+  }
+
+  // try autoplay video (muted works)
+  function tryAutoplayVideo(){
+    bgVideo.play().then(()=> {
+      vState.textContent = 'Đang play';
+    }).catch(()=> {
+      vState.textContent = 'Video cần tương tác';
+    });
+  }
+
+  // try play music (may be blocked)
+  function tryPlayMusic(){
+    bgMusic.play().then(()=>{
+      mState.textContent = 'Đang phát';
+    }).catch(()=>{
+      mState.textContent = 'Bị chặn — chạm để bật';
+      // show overlay if hidden
+      startOverlay.style.display = 'flex';
+    });
+  }
+
+  // swap quality
+  function setQuality(q){
+    state.quality = q;
+    saveState();
+    // swap src using data-src-1080 / data-src-480 attributes
+    const source = vSourceEl;
+    const src1080 = source.dataset.src1080 || source.getAttribute('data-src-1080') || source.getAttribute('data-src1080');
+    const src480 = source.dataset.src480 || source.getAttribute('data-src-480') || source.getAttribute('data-src480');
+    const currentPlaying = !bgVideo.paused;
+    let newSrc = q === '1080' ? (src1080||source.src) : (src480||source.src);
+    // replace source and reload
+    source.src = newSrc;
+    bgVideo.load();
+    if(currentPlaying) bgVideo.play().catch(()=>{});
+    btnQualityLabel.textContent = q === '1080' ? '1080p' : '480p';
+    toast('Đã chuyển chất lượng: ' + btnQualityLabel.textContent);
+  }
+
+  // toast
+  function toast(text, timeout = 3000){
+    const el = document.createElement('div');
+    el.className = 'toast';
+    el.textContent = text;
+    toasts.appendChild(el);
+    setTimeout(()=>{ el.style.opacity = '0'; el.style.transform = 'translateY(-6px)';}, timeout-300);
+    setTimeout(()=>{ el.remove(); }, timeout);
+  }
+
+  // Start gesture handler
+  startGesture.addEventListener('click', ()=> {
+    // try to unmute & play
+    state.muted = false;
+    bgMusic.muted = false;
+    bgMusic.volume = state.volume;
+    bgMusic.play().catch(()=>{});
+    bgVideo.play().catch(()=>{});
+    saveState();
+    applyState();
+    startOverlay.style.display = 'none';
+    toast('Đã bật nhạc & hiệu ứng — Chúc bạn vui!');
+  });
+  dismissStart.addEventListener('click', ()=> {
+    startOverlay.style.display = 'none';
+    toast('Mở trang mà không bật nhạc');
+  });
+
+  // main controls
+  btnPlay.addEventListener('click', ()=> {
+    if(bgMusic.paused){
+      bgMusic.play().then(()=> {
+        btnPlay.textContent = 'Pause'; mState.textContent = 'Đang phát';
+        state.muted = false; bgMusic.muted = false;
+        saveState();
+      }).catch(()=> { toast('Trình duyệt chặn autoplay. Hãy chạm vào màn hình.'); startOverlay.style.display = 'flex'; });
+    } else {
+      bgMusic.pause(); btnPlay.textContent = 'Play'; mState.textContent = 'Tạm dừng';
+    }
+  });
+
+  btnMute.addEventListener('click', ()=> {
+    state.muted = !state.muted;
+    bgMusic.muted = state.muted;
+    btnMute.textContent = state.muted ? 'Unmute' : 'Mute';
+    saveState();
+  });
+
+  vol.addEventListener('input', (e)=> {
+    const v = parseFloat(e.target.value);
+    state.volume = v;
+    bgMusic.volume = v;
+    saveState();
+  });
+
+  btnToggleVideo.addEventListener('click', ()=> {
+    if(bgVideo.paused){ bgVideo.play(); state.videoPaused = false; vState.textContent = 'Đang play'; }
+    else { bgVideo.pause(); state.videoPaused = true; vState.textContent = 'Đã tạm dừng'; }
+    saveState();
+  });
+
+  btnQuality.addEventListener('click', ()=> {
+    // toggle
+    const q = state.quality === '1080' ? '480' : '1080';
+    setQuality(q);
+  });
+
+  // brightness
+  brightness.addEventListener('input', (e)=> {
+    state.brightness = e.target.value;
+    document.documentElement.style.setProperty('--brightness', state.brightness);
+    saveState();
+  });
+
+  // save battery toggle
+  saveBattery.addEventListener('change', (e)=> {
+    state.saveBattery = !!e.target.checked;
+    if(state.saveBattery) applyBatterySave(); else restoreFromBatterySave();
+    saveState();
+  });
+
+  function applyBatterySave(){
+    // switch to low quality, reduce brightness, pause audio
+    setQuality('480');
+    state.videoPaused = false; // keep video playing but dim
+    document.documentElement.style.setProperty('--brightness', 0.78);
+    bgMusic.pause();
+    state.muted = true; bgMusic.muted = true;
+    btnMute.textContent = 'Unmute';
+    toast('Đã bật chế độ tiết kiệm pin');
+  }
+  function restoreFromBatterySave(){
+    setQuality('1080');
+    document.documentElement.style.setProperty('--brightness', state.brightness || 1);
+    // keep prior music state (do not autoplay audio)
+    toast('Đã tắt tiết kiệm pin');
+  }
+
+  // reduce motion
+  reduceMotion.addEventListener('change', (e)=> {
+    state.reduceMotion = !!e.target.checked;
+    if(state.reduceMotion) document.body.classList.add('reduced'); else document.body.classList.remove('reduced');
+    saveState();
+  });
+
+  // auto optimize heuristics
+  autoOpt.addEventListener('click', async ()=> {
+    statusLine.textContent = 'Đang phân tích thiết bị...';
+    let message = 'Đã tối ưu: ';
+    try{
+      const connection = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+      const downlink = connection ? connection.downlink || 0 : 10;
+      const rtt = connection ? connection.rtt || 50 : 50;
+      if(navigator.userAgent.match(/Mobi|Android/i) || downlink < 2 || rtt > 300){
+        setQuality('480');
+        state.reduceMotion = true; reduceMotion.checked = true; document.body.classList.add('reduced');
+        state.muted = true; bgMusic.muted = true;
+        message += 'Chọn 480p & giảm chuyển động (kết nối/di động)';
+      } else {
+        setQuality('1080');
+        state.reduceMotion = false; reduceMotion.checked = false; document.body.classList.remove('reduced');
+        message += '1080p & hiệu ứng bật';
+      }
+
+      // battery check
+      if(navigator.getBattery){
+        const batt = await navigator.getBattery();
+        if(batt.level < 0.25){ state.saveBattery = true; saveBattery.checked = true; applyBatterySave(); message += ' • Pin thấp: bật tiết kiệm'; }
+      }
+    }catch(e){}
+    saveState();
+    statusLine.textContent = message;
+    toast(message);
+  });
+
+  // reset
+  resetBtn.addEventListener('click', ()=> {
+    localStorage.removeItem(LS);
+    state = { muted:false, volume:0.6, quality:'1080', videoPaused:false, brightness:1, saveBattery:false, reduceMotion:false };
+    applyState();
+    toast('Đã reset về mặc định');
+  });
+
+  // Free RAM (simulate)
+  freeRam.addEventListener('click', ()=> {
+    toast('Bắt đầu giải phóng RAM...');
+    statusLine.textContent = 'Đang giải phóng RAM...';
+    // simulate progress
+    const modal = document.createElement('div');
+    modal.style.position='fixed'; modal.style.left='50%'; modal.style.top='50%'; modal.style.transform='translate(-50%,-50%)'; modal.style.zIndex=12;
+    modal.style.background='rgba(0,0,0,0.8)'; modal.style.padding='18px'; modal.style.borderRadius='12px';
+    modal.style.color='#fff'; modal.innerHTML = '<div style="font-weight:700;margin-bottom:8px">Giải phóng RAM</div><div id="rambar" style="width:320px;height:10px;background:#222;border-radius:8px;overflow:hidden"><div style="width:0;height:100%;background:linear-gradient(90deg,#7dd3fc,#38bdf8)"></div></div>';
+    document.body.appendChild(modal);
+    const bar = modal.querySelector('div > div');
+    let p=0;
+    const t = setInterval(()=> {
+      p += Math.random()*12;
+      if(p>=100){ p=100; bar.style.width = p+'%'; clearInterval(t); setTimeout(()=>{ modal.remove(); toast('Hoàn tất: RAM được "giải phóng"'); statusLine.textContent='Sẵn sàng'; },700); }
+      else bar.style.width = p+'%';
+    },120);
+  });
+
+  // Boost GPU (chakra)
+  boostGpu.addEventListener('click', ()=> {
+    toast('Kích hoạt Chakra...'); statusLine.textContent = 'Kích hoạt Chakra...';
+    const el = document.createElement('div'); el.className = 'chakra';
+    chakraCanvas.appendChild(el);
+    // animate class
+    setTimeout(()=> el.classList.add('animate'),30);
+    // create particle sparks
+    for(let i=0;i<18;i++){
+      const p = document.createElement('div');
+      p.style.position='absolute'; p.style.left='50%'; p.style.top='50%'; p.style.width='8px'; p.style.height='8px';
+      p.style.borderRadius='50%'; p.style.background='rgba(255,200,120,0.9)'; p.style.transform='translate(-50%,-50%)';
+      p.style.zIndex=5; chakraCanvas.appendChild(p);
+      // animate with random vector
+      const angle = Math.random()*Math.PI*2;
+      const dist = 160 + Math.random()*60;
+      p.animate([
+        { transform:'translate(-50%,-50%) scale(1)', opacity:1 },
+        { transform:`translate(${Math.cos(angle)*dist}px, ${Math.sin(angle)*dist}px) scale(0.2)`, opacity:0 }
+      ], { duration:800 + Math.random()*700, easing:'cubic-bezier(.2,.9,.2,1)'});
+      setTimeout(()=> p.remove(), 1700);
+    }
+    setTimeout(()=>{ el.remove(); statusLine.textContent='Boost GPU hoàn tất'; toast('Boost GPU xong — visual updated'); }, 1800);
+  });
+
+  // Boost battery simulate
+  boostBattery.addEventListener('click', ()=> {
+    toast('Boost Pin mô phỏng...'); statusLine.textContent='Đang boost pin...';
+    const modal = document.createElement('div'); modal.style.position='fixed'; modal.style.left='50%'; modal.style.top='50%'; modal.style.transform='translate(-50%,-50%)'; modal.style.zIndex=12;
+    modal.style.background='rgba(0,0,0,0.85)'; modal.style.padding='18px'; modal.style.borderRadius='12px'; modal.style.color='#fff';
+    modal.innerHTML='<div style="font-weight:700;margin-bottom:8px">Boost Pin</div><div style="width:320px;height:14px;background:#222;border-radius:8px;overflow:hidden"><div id="bbar" style="width:0;height:100%;background:linear-gradient(90deg,#34d399,#10b981)"></div></div>';
+    document.body.appendChild(modal);
+    const bbar = modal.querySelector('#bbar');
+    let p = 0;
+    const t = setInterval(()=>{ p += 6 + Math.random()*8; if(p>=100){ p=100; bbar.style.width = p+'%'; clearInterval(t); setTimeout(()=>{ modal.remove(); toast('Boost Pin hoàn tất (mô phỏng)'); statusLine.textContent='Sẵn sàng'; },700); } else bbar.style.width = p+'%'; }, 160);
+  });
+
+  // fab quick toggle open/close drawer (scroll to top)
+  fab.addEventListener('click', ()=> {
+    window.scrollTo({top:0,behavior:'smooth'});
+    toast('Quick open');
+  });
+
+  // keyboard shortcuts
+  window.addEventListener('keydown', (e)=> {
+    if(e.key === 'm'){ state.muted = !state.muted; bgMusic.muted = state.muted; btnMute.textContent = state.muted ? 'Unmute' : 'Mute'; saveState(); }
+    if(e.key === 'v'){ if(bgVideo.paused){ bgVideo.play(); vState.textContent='Đang play'; state.videoPaused=false } else { bgVideo.pause(); vState.textContent='Đã tạm dừng'; state.videoPaused=true } saveState(); }
+    if(e.key === 'o'){ autoOpt.click(); }
+    if(e.key === 'g'){ boostGpu.click(); }
+    if(e.key === 'r'){ freeRam.click(); }
+  });
+
+  // small helpers
+  function updateClock(){
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2,'0');
+    const mm = String(now.getMinutes()).padStart(2,'0');
+    const dd = now.toLocaleDateString();
+    document.getElementById('clock').textContent = hh + ':' + mm;
+    document.getElementById('date').textContent = dd;
+  }
+  setInterval(updateClock, 1000); updateClock();
+
+  // UI sync on music events
+  bgMusic.addEventListener('play', ()=>{ btnPlay.textContent = 'Pause'; mState.textContent = 'Đang phát'; });
+  bgMusic.addEventListener('pause', ()=>{ btnPlay.textContent = 'Play'; mState.textContent = 'Tạm dừng'; });
+
+  // Attempt initial autoplay
+  loadState();
+  applyState();
+  tryAutoplayVideo();
+  // attempt to play music but might be blocked
+  bgMusic.volume = state.volume;
+  bgMusic.muted = state.muted;
+  bgMusic.play().then(()=>{ mState.textContent = 'Đang phát'; }).catch(()=> {
+    // keep overlay visible
+    startOverlay.style.display = 'flex';
+    mState.textContent = 'Bị chặn — chạm để bật';
+  });
+
+  // On first user interaction anywhere, try to resume audio if needed
+  function unlockOnFirstTouch(){
+    bgMusic.play().catch(()=>{});
+    bgVideo.play().catch(()=>{});
+    document.removeEventListener('touchstart', unlockOnFirstTouch);
+    document.removeEventListener('click', unlockOnFirstTouch);
+  }
+  document.addEventListener('touchstart', unlockOnFirstTouch, {passive:true});
+  document.addEventListener('click', unlockOnFirstTouch);
+
+  // Save state periodically
+  window.addEventListener('beforeunload', saveState);
+
+  // accessibility note for screen readers
+  // done
+
+  // small helper to try get battery info and warn user
+  if(navigator.getBattery){
+    navigator.getBattery().then(batt => {
+      if(batt.level !== undefined && batt.level < 0.18){
+        toast('Pin thấp (' + Math.round(batt.level*100) + '%) — khuyên bật tiết kiệm pin');
+      }
+      batt.addEventListener('levelchange', ()=> {
+        if(batt.level < 0.12) toast('Pin rất thấp — hạn chế phát video để tiết kiệm');
+      });
+    }).catch(()=>{});
+  }
+
+  // initial quality set based on saved state
+  setQuality(state.quality);
+
+  // Friendly hint show only once
+  if(!localStorage.getItem('naruto_hint_shown')){
+    toast('Hint: Nhấn Start để bật nhạc trên iOS (bắt buộc lần đầu).');
+    localStorage.setItem('naruto_hint_shown','1');
+  }
+
+})();
+</script>
+</body>
+</html>
